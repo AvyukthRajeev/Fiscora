@@ -1,0 +1,21 @@
+{
+  "projects": {
+    "default": "fiscora-b40f8"
+  },
+  "targets": {
+    "fiscora-b40f8": {
+      "hosting": {
+        "fiscora-students": [
+          "fiscora-students"
+        ],
+        "fiscora-b40f8": [
+          "fiscora-b40f8"
+        ],
+        "fiscora-landing": [
+          "fiscora-landing"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

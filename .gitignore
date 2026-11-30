@@ -1,0 +1,29 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+
+# logs
+*.log
+npm-debug.log*
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# local env
+*.local
+.env
+
+# firebase & android build caches
+.firebase/
+android/
+
+# local agent config
+.agents/
+.claude/
+.kilo/
