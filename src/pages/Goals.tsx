@@ -9,6 +9,7 @@ import { MobileTwinTabs } from '../components/ui/MobileTwinTabs'
 import { toast } from '../components/ui/Toast'
 import { GOAL_ICON_KEYS } from '../data/categories'
 import { formatMoney } from '../utils/money'
+import { todayISO } from '../utils/date'
 
 // ---------------------------------------------------------------------------
 // Goals — savings buckets (gadgets, courses, emergency fund, trips…). Add,
@@ -270,7 +271,7 @@ function GoalCreateSheet({
         </div>
         <div>
           <span className="label">Target date (optional)</span>
-          <input type="date" value={deadline} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDeadline(e.target.value)} className="input" />
+          <input type="date" value={deadline} min={todayISO()} onChange={(e) => setDeadline(e.target.value)} className="input" />
         </div>
       </div>
     </Sheet>

@@ -17,7 +17,7 @@ import { createDefaultCategories } from '../data/categories'
 import { createSeedData, createSampleTransactions, createSampleGoals, createSampleDebts } from '../data/seed'
 import { uid } from '../utils/id'
 import { generateInsights, dedupeInsights } from '../utils/insights'
-import { monthKey, todayISO, nowTime } from '../utils/date'
+import { monthKey, todayISO, nowTime, daysInMonth } from '../utils/date'
 import { money } from '../utils/money'
 import { loadUserData, saveUserData, deleteUserData } from '../lib/firestore'
 import { fetchExchangeRate, roundMoney } from '../utils/currency'
@@ -92,7 +92,7 @@ function refreshInsights(state: FiscoraState): Insight[] {
   const month = monthKey(new Date())
   const overallBudget = state.budgets.find((b) => b.month === month && b.categoryId === null)
   const budget = overallBudget?.amount ?? profile?.monthlyIncome ?? 0
-  const dailyBudget = budget / new Date().getDate()
+  const dailyBudget = budget / daysInMonth(month)
   const next = generateInsights({
     transactions: state.transactions,
     categories: state.categories,
@@ -338,7 +338,7 @@ export const useStore = create<FiscoraState>()(
               id: txId,
               type: 'expense',
               amount,
-              categoryId: s.categories.find((c) => c.name === 'Misc')?.id ?? s.categories[0].id,
+              categoryId: s.categories.find((c) => c.name === 'Misc')?.id ?? s.categories[0]?.id ?? 'misc',
               subcategory: 'Savings',
               date: todayISO(),
               time: nowTime(),
@@ -656,6 +656,7 @@ if (typeof window !== 'undefined') {
           addCategory, updateCategory, deleteCategory, setBudget,
           addGoal, updateGoal, deleteGoal, addGoalContribution,
           addSavingsEntry, deleteSavingsEntry,
+          addDebt, updateDebt, settleDebt, deleteDebt,
           regenerateInsights, dismissInsight, markInsightsRead,
           resetApp, clearAllData, loadSampleData, convertCurrency,
           applyRemoteData, loadFromFirestore, saveToFirestore, deleteAccountData,

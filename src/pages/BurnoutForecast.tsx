@@ -84,8 +84,9 @@ export function BurnoutForecast() {
       burnoutDay = currentDayNumber + daysOfRunwayLeft
     }
 
+    const calendarDaysRemaining = Math.max(0, totalDays - currentDayNumber)
     const willBurnoutBeforeMonthEnd = burnoutDay !== null && burnoutDay <= totalDays
-    const projectedMonthEndBalance = Math.round(startingBudget - totalSpent - (currentDailyVelocity * daysRemaining))
+    const projectedMonthEndBalance = Math.round(startingBudget - totalSpent - (currentDailyVelocity * calendarDaysRemaining))
 
     // Category burn velocity breakdown
     const catBreak = categoryBreakdown(transactions, categories, month, 'expense')

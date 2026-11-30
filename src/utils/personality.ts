@@ -1,6 +1,6 @@
 import type { MoneyPersonalityId, Transaction } from '../types'
 import { monthTransactions, needWantRatio } from './analytics'
-import { allMonthDays } from './date'
+import { allMonthDays, todayISO } from './date'
 
 // ---------------------------------------------------------------------------
 // Money personality — a friendly behavioural label computed from real signals:
@@ -62,7 +62,7 @@ export function computePersonality(
   const month = monthTransactions(transactions, key)
   const expenses = month.filter((t) => t.type === 'expense')
   const days = allMonthDays(key)
-  const elapsed = days.filter((d) => d <= new Date().toISOString().slice(0, 10)).length || days.length
+  const elapsed = days.filter((d) => d <= todayISO()).length || days.length
 
   if (expenses.length === 0) {
     return { id: 'inconsistent', ...PERSONALITIES.inconsistent }

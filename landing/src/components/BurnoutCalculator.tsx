@@ -20,7 +20,7 @@ export const BurnoutCalculator: React.FC<BurnoutCalculatorProps> = ({ onOpenRedi
 
   const handleSliderChange = (setter: (val: number) => void, val: number) => {
     setter(val)
-    if (val > 350 && isBrokeEarly) {
+    if (dailySpend > 350 && isBrokeEarly) {
       playWarningSound()
     } else {
       playClickSound()

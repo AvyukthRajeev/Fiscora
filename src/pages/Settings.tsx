@@ -34,6 +34,7 @@ import { CategoryIcon, isIconKey, ALL_ICON_KEYS } from '../components/ui/Categor
 import { toast } from '../components/ui/Toast'
 import type { AccentId, Category, ID, IncomeSource, TransactionType } from '../types'
 import { CURRENCIES } from '../types'
+import { todayISO } from '../utils/date'
 import { monthKey } from '../utils/date'
 import { formatMoney } from '../utils/money'
 
@@ -370,7 +371,7 @@ function IncomeSheet({
         name: name.trim(),
         amount: parseFloat(amount),
         frequency,
-        receivedOn: source?.receivedOn ?? new Date().toISOString().slice(0, 10),
+        receivedOn: source?.receivedOn ?? todayISO(),
         active,
         note: note.trim() || undefined,
       },
@@ -984,7 +985,7 @@ function DataTab() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `fiscora-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `fiscora-backup-${todayISO()}.json`
     a.click()
     URL.revokeObjectURL(url)
     toast('Backup downloaded')

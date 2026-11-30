@@ -113,7 +113,13 @@ export function Home() {
     }
   }, [debts])
 
-  const recent = transactions.slice(0, 6)
+  const recent = useMemo(
+    () =>
+      [...transactions]
+        .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
+        .slice(0, 6),
+    [transactions],
+  )
   const unreadInsights = insights.filter((i) => !i.read).slice(0, 3)
   const topCat = catBreak.slice(0, 3)
 

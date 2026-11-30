@@ -108,11 +108,11 @@ export function todaySpend(transactions: Transaction[]): number {
 }
 
 export function weekSpend(transactions: Transaction[], weekStartsOn: 0 | 1): number {
+  const wk = weekKey(todayISO(), weekStartsOn)
   return money(
     transactions
       .filter((t) => t.type === 'expense')
       .reduce((sum, t) => {
-        const wk = weekKey(new Date().toISOString().slice(0, 10), weekStartsOn)
         return sum + (weekKey(t.date, weekStartsOn) === wk ? t.amount : 0)
       }, 0),
   )
@@ -276,11 +276,12 @@ export function budgetUsage(
   const spentByCat = categoryBreakdown(transactions, categories, key)
   return monthBudgets.map((b) => {
     if (b.categoryId === null) {
+      const totalExp = monthTotals(transactions, key).expenses
       return {
         category: null,
-        amount: monthTotals(transactions, key).expenses,
+        amount: totalExp,
         budget: b.amount,
-        pct: Math.min(100, Math.round((monthTotals(transactions, key).expenses / b.amount) * 100)),
+        pct: b.amount > 0 ? Math.min(100, Math.round((totalExp / b.amount) * 100)) : 0,
       }
     }
     const slice = spentByCat.find((s) => s.category.id === b.categoryId)
@@ -289,7 +290,7 @@ export function budgetUsage(
       category: categories.find((c) => c.id === b.categoryId) ?? null,
       amount,
       budget: b.amount,
-      pct: Math.min(100, Math.round((amount / b.amount) * 100)),
+      pct: b.amount > 0 ? Math.min(100, Math.round((amount / b.amount) * 100)) : 0,
     }
   })
 }
