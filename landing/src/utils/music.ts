@@ -1,5 +1,5 @@
-// Cyberpunk Techno Sequencer (Web Audio API)
-// 126 BPM driving 4/4 kick, rolling 16th-note saw bassline, crisp hats/snare, and dark arp lead.
+// Cyberpunk Electro Beat Engine (Web Audio API)
+// 128 BPM punchy kick + layered clap/snare + rolling hi-hat groove + sidechained bass & synth stabs.
 
 let audioCtx: AudioContext | null = null
 let isPlaying = true // ON by default
@@ -8,28 +8,35 @@ let masterGain: GainNode | null = null
 let noiseBuffer: AudioBuffer | null = null
 let unlockListenersAttached = false
 
-const MASTER_VOLUME = 0.95
-const BPM = 126
-const STEP_DURATION = 60 / BPM / 4 // 16th note duration in seconds
+const MASTER_VOLUME = 1.0
+const BPM = 128
+const STEP_DURATION = 60 / BPM / 4 // 16th note in seconds
 const LOOKAHEAD_SEC = 0.12
 
 let nextStepTime = 0
 let currentStep = 0
 
-// Dark D-minor / Phrygian cyberpunk bassline (Hz) across 16 steps
+// 16-step beat & groove patterns
+const KICK_STEPS = new Set([0, 4, 8, 12, 14])
+const SNARE_STEPS = new Set([4, 12])
+const GHOST_SNARE_STEPS = new Set([15])
+const OPEN_HAT_STEPS = new Set([2, 10])
+const CLOSED_HAT_STEPS = new Set([0, 1, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15])
+
+// Syncopated bass hits in the pockets between kicks (Hz, 0 = rest)
 const BASS_PATTERN = [
-  73.42, 73.42, 146.83, 73.42, // D2, D2, D3, D2
-  87.31, 73.42, 65.41, 73.42,  // F2, D2, C2, D2
-  73.42, 73.42, 146.83, 73.42, // D2, D2, D3, D2
-  98.0, 87.31, 77.78, 65.41,   // G2, F2, Eb2, C2
+  0, 0, 73.42, 73.42, // -, -, D2, D2
+  0, 0, 87.31, 0,     // -, -, F2, -
+  0, 0, 73.42, 65.41, // -, -, D2, C2
+  0, 98.0, 0, 65.41,  // -, G2, -, C2
 ]
 
-// Syncopated cyberpunk lead arp (Hz, 0 = rest)
-const ARP_PATTERN = [
-  293.66, 0, 440.0, 0,      // D4, -, A4, -
-  349.23, 0, 523.25, 440.0, // F4, -, C5, A4
-  293.66, 0, 587.33, 0,     // D4, -, D5, -
-  392.0, 349.23, 311.13, 0, // G4, F4, Eb4, -
+// Cyberpunk synth stab hits (Hz, 0 = rest)
+const STAB_PATTERN = [
+  293.66, 0, 0, 440.0,  // D4, -, -, A4
+  0, 0, 349.23, 0,      // -, -, F4, -
+  293.66, 0, 523.25, 0, // D4, -, C5, -
+  0, 392.0, 0, 311.13,  // -, G4, -, Eb4
 ]
 
 function getAudioContext(): AudioContext | null {
@@ -63,11 +70,11 @@ function initAudioGraph() {
   if (!ctx) return
 
   const compressor = ctx.createDynamicsCompressor()
-  compressor.threshold.setValueAtTime(-8, ctx.currentTime)
+  compressor.threshold.setValueAtTime(-10, ctx.currentTime)
   compressor.knee.setValueAtTime(6, ctx.currentTime)
   compressor.ratio.setValueAtTime(6, ctx.currentTime)
-  compressor.attack.setValueAtTime(0.003, ctx.currentTime)
-  compressor.release.setValueAtTime(0.18, ctx.currentTime)
+  compressor.attack.setValueAtTime(0.002, ctx.currentTime)
+  compressor.release.setValueAtTime(0.15, ctx.currentTime)
 
   masterGain = ctx.createGain()
   masterGain.gain.setValueAtTime(MASTER_VOLUME, ctx.currentTime)
@@ -75,24 +82,74 @@ function initAudioGraph() {
   compressor.connect(ctx.destination)
 }
 
-function triggerKick(ctx: AudioContext, time: number) {
+function triggerKick(ctx: AudioContext, time: number, accent = 1) {
   if (!masterGain) return
+
+  // Sub body
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
-
   osc.type = 'sine'
-  osc.frequency.setValueAtTime(145, time)
-  osc.frequency.exponentialRampToValueAtTime(44, time + 0.09)
-  osc.frequency.exponentialRampToValueAtTime(34, time + 0.22)
+  osc.frequency.setValueAtTime(175, time)
+  osc.frequency.exponentialRampToValueAtTime(52, time + 0.065)
+  osc.frequency.exponentialRampToValueAtTime(36, time + 0.22)
 
-  gain.gain.setValueAtTime(1.1, time)
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26)
+  gain.gain.setValueAtTime(1.25 * accent, time)
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25)
 
   osc.connect(gain)
   gain.connect(masterGain)
-
   osc.start(time)
-  osc.stop(time + 0.28)
+  osc.stop(time + 0.27)
+
+  // Punchy beater click so it cuts through laptop/phone speakers
+  const clickOsc = ctx.createOscillator()
+  const clickGain = ctx.createGain()
+  clickOsc.type = 'triangle'
+  clickOsc.frequency.setValueAtTime(1600, time)
+  clickOsc.frequency.exponentialRampToValueAtTime(180, time + 0.025)
+  clickGain.gain.setValueAtTime(0.45 * accent, time)
+  clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.03)
+
+  clickOsc.connect(clickGain)
+  clickGain.connect(masterGain)
+  clickOsc.start(time)
+  clickOsc.stop(time + 0.035)
+}
+
+function triggerSnareClap(ctx: AudioContext, time: number, level = 1) {
+  if (!masterGain) return
+
+  // Tonal punch body
+  const body = ctx.createOscillator()
+  const bodyGain = ctx.createGain()
+  body.type = 'triangle'
+  body.frequency.setValueAtTime(210, time)
+  body.frequency.exponentialRampToValueAtTime(110, time + 0.08)
+  bodyGain.gain.setValueAtTime(0.45 * level, time)
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1)
+  body.connect(bodyGain)
+  bodyGain.connect(masterGain)
+  body.start(time)
+  body.stop(time + 0.11)
+
+  // Layered noise crack / clap burst
+  const src = ctx.createBufferSource()
+  src.buffer = getNoiseBuffer(ctx)
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(2200, time)
+  filter.Q.setValueAtTime(0.9, time)
+
+  const nGain = ctx.createGain()
+  nGain.gain.setValueAtTime(0.62 * level, time)
+  nGain.gain.exponentialRampToValueAtTime(0.18 * level, time + 0.03)
+  nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16)
+
+  src.connect(filter)
+  filter.connect(nGain)
+  nGain.connect(masterGain)
+  src.start(time)
+  src.stop(time + 0.18)
 }
 
 function triggerHat(ctx: AudioContext, time: number, open: boolean) {
@@ -102,74 +159,46 @@ function triggerHat(ctx: AudioContext, time: number, open: boolean) {
 
   const filter = ctx.createBiquadFilter()
   filter.type = 'highpass'
-  filter.frequency.setValueAtTime(open ? 6500 : 8500, time)
+  filter.frequency.setValueAtTime(open ? 6200 : 8800, time)
 
   const gain = ctx.createGain()
-  gain.gain.setValueAtTime(open ? 0.24 : 0.1, time)
-  gain.gain.exponentialRampToValueAtTime(0.001, time + (open ? 0.12 : 0.045))
+  gain.gain.setValueAtTime(open ? 0.34 : 0.16, time)
+  gain.gain.exponentialRampToValueAtTime(0.001, time + (open ? 0.14 : 0.04))
 
   src.connect(filter)
   filter.connect(gain)
   gain.connect(masterGain)
 
   src.start(time)
-  src.stop(time + (open ? 0.14 : 0.05))
+  src.stop(time + (open ? 0.16 : 0.045))
 }
 
-function triggerSnare(ctx: AudioContext, time: number) {
-  if (!masterGain) return
-  const src = ctx.createBufferSource()
-  src.buffer = getNoiseBuffer(ctx)
-
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'bandpass'
-  filter.frequency.setValueAtTime(1800, time)
-  filter.Q.setValueAtTime(1.2, time)
-
-  const gain = ctx.createGain()
-  gain.gain.setValueAtTime(0.32, time)
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.13)
-
-  src.connect(filter)
-  filter.connect(gain)
-  gain.connect(masterGain)
-
-  src.start(time)
-  src.stop(time + 0.15)
-}
-
-function triggerBass(ctx: AudioContext, time: number, freq: number, accented: boolean) {
-  if (!masterGain) return
+function triggerBass(ctx: AudioContext, time: number, freq: number) {
+  if (!masterGain || freq <= 0) return
   const osc = ctx.createOscillator()
-  const sub = ctx.createOscillator()
   const filter = ctx.createBiquadFilter()
   const gain = ctx.createGain()
 
   osc.type = 'sawtooth'
   osc.frequency.setValueAtTime(freq, time)
-  sub.type = 'square'
-  sub.frequency.setValueAtTime(freq * 0.5, time)
 
   filter.type = 'lowpass'
-  filter.Q.setValueAtTime(5.5, time)
-  filter.frequency.setValueAtTime(accented ? 1700 : 1150, time)
+  filter.Q.setValueAtTime(4.5, time)
+  filter.frequency.setValueAtTime(1100, time)
   filter.frequency.exponentialRampToValueAtTime(180, time + STEP_DURATION * 0.9)
 
-  gain.gain.setValueAtTime(accented ? 0.42 : 0.28, time)
+  gain.gain.setValueAtTime(0.32, time)
   gain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 0.95)
 
   osc.connect(filter)
-  sub.connect(filter)
   filter.connect(gain)
   gain.connect(masterGain)
 
   osc.start(time)
-  sub.start(time)
   osc.stop(time + STEP_DURATION)
-  sub.stop(time + STEP_DURATION)
 }
 
-function triggerArp(ctx: AudioContext, time: number, freq: number) {
+function triggerStab(ctx: AudioContext, time: number, freq: number) {
   if (!masterGain || freq <= 0) return
   const osc1 = ctx.createOscillator()
   const osc2 = ctx.createOscillator()
@@ -177,19 +206,17 @@ function triggerArp(ctx: AudioContext, time: number, freq: number) {
   const gain = ctx.createGain()
 
   osc1.type = 'sawtooth'
-  osc2.type = 'sawtooth'
+  osc2.type = 'square'
   osc1.frequency.setValueAtTime(freq, time)
-  osc2.frequency.setValueAtTime(freq, time)
-  osc1.detune.setValueAtTime(7, time)
-  osc2.detune.setValueAtTime(-7, time)
+  osc2.frequency.setValueAtTime(freq * 1.004, time)
 
   filter.type = 'lowpass'
-  filter.Q.setValueAtTime(3.5, time)
-  filter.frequency.setValueAtTime(2600, time)
-  filter.frequency.exponentialRampToValueAtTime(520, time + STEP_DURATION * 1.4)
+  filter.Q.setValueAtTime(3.0, time)
+  filter.frequency.setValueAtTime(2400, time)
+  filter.frequency.exponentialRampToValueAtTime(480, time + STEP_DURATION * 1.2)
 
-  gain.gain.setValueAtTime(0.18, time)
-  gain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 1.5)
+  gain.gain.setValueAtTime(0.16, time)
+  gain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 1.3)
 
   osc1.connect(filter)
   osc2.connect(filter)
@@ -198,38 +225,37 @@ function triggerArp(ctx: AudioContext, time: number, freq: number) {
 
   osc1.start(time)
   osc2.start(time)
-  osc1.stop(time + STEP_DURATION * 1.6)
-  osc2.stop(time + STEP_DURATION * 1.6)
+  osc1.stop(time + STEP_DURATION * 1.4)
+  osc2.stop(time + STEP_DURATION * 1.4)
 }
 
 function scheduleStep(ctx: AudioContext, step: number, time: number) {
   const s = step % 16
 
-  // 4-on-the-floor techno kick
-  if (s % 4 === 0) {
-    triggerKick(ctx, time)
+  if (KICK_STEPS.has(s)) {
+    triggerKick(ctx, time, s === 14 ? 0.75 : 1.0)
   }
 
-  // Off-beat open hat + subtle 16th closed hats
-  if (s % 4 === 2) {
+  if (SNARE_STEPS.has(s)) {
+    triggerSnareClap(ctx, time, 1.0)
+  } else if (GHOST_SNARE_STEPS.has(s)) {
+    triggerSnareClap(ctx, time, 0.4)
+  }
+
+  if (OPEN_HAT_STEPS.has(s)) {
     triggerHat(ctx, time, true)
-  } else if (s % 2 === 1) {
+  } else if (CLOSED_HAT_STEPS.has(s)) {
     triggerHat(ctx, time, false)
   }
 
-  // Industrial snare clap on 2 and 4
-  if (s === 4 || s === 12) {
-    triggerSnare(ctx, time)
+  const bassFreq = BASS_PATTERN[s]
+  if (bassFreq > 0) {
+    triggerBass(ctx, time, bassFreq)
   }
 
-  // Rolling 16th-note cyberpunk bass (ducked slightly on kick beats)
-  const bassFreq = BASS_PATTERN[s]
-  triggerBass(ctx, time, bassFreq, s % 4 === 2)
-
-  // Dark cyberpunk arp
-  const arpFreq = ARP_PATTERN[s]
-  if (arpFreq > 0) {
-    triggerArp(ctx, time, arpFreq)
+  const stabFreq = STAB_PATTERN[s]
+  if (stabFreq > 0) {
+    triggerStab(ctx, time, stabFreq)
   }
 }
 
