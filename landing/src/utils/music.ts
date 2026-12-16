@@ -36,7 +36,7 @@ function getAudioContext(): AudioContext | null {
   return audioCtx
 }
 
-const MASTER_VOLUME = 0.85
+const MASTER_VOLUME = 1.4
 
 function initAudioGraph() {
   if (audioCtx && masterGain) return
@@ -44,11 +44,11 @@ function initAudioGraph() {
   if (!ctx) return
 
   const compressor = ctx.createDynamicsCompressor()
-  compressor.threshold.setValueAtTime(-14, ctx.currentTime)
-  compressor.knee.setValueAtTime(12, ctx.currentTime)
-  compressor.ratio.setValueAtTime(4, ctx.currentTime)
-  compressor.attack.setValueAtTime(0.01, ctx.currentTime)
-  compressor.release.setValueAtTime(0.25, ctx.currentTime)
+  compressor.threshold.setValueAtTime(-8, ctx.currentTime)
+  compressor.knee.setValueAtTime(6, ctx.currentTime)
+  compressor.ratio.setValueAtTime(6, ctx.currentTime)
+  compressor.attack.setValueAtTime(0.005, ctx.currentTime)
+  compressor.release.setValueAtTime(0.2, ctx.currentTime)
 
   masterGain = ctx.createGain()
   masterGain.gain.setValueAtTime(MASTER_VOLUME, ctx.currentTime)
@@ -77,19 +77,19 @@ function playContinuousPadChord() {
   const crossfadeDuration = 3.5 // 3.5s smooth crossfade into next
   const totalDuration = holdDuration + crossfadeDuration
 
-  // Warm lowpass filter — smooths highs without burying laptop/phone speakers
+  // Warm lowpass filter — lets rich harmonics through on laptop/phone speakers
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(950, now)
-  filter.frequency.exponentialRampToValueAtTime(1300, now + totalDuration / 2)
-  filter.frequency.exponentialRampToValueAtTime(900, now + totalDuration)
+  filter.frequency.setValueAtTime(1600, now)
+  filter.frequency.exponentialRampToValueAtTime(2200, now + totalDuration / 2)
+  filter.frequency.exponentialRampToValueAtTime(1500, now + totalDuration)
 
   const chordGain = ctx.createGain()
   chordGain.gain.setValueAtTime(0.0001, now)
-  // Smooth 1.5s swell in
-  chordGain.gain.linearRampToValueAtTime(0.65, now + 1.5)
+  // Smooth 1.2s swell in
+  chordGain.gain.linearRampToValueAtTime(0.95, now + 1.2)
   // Hold steady
-  chordGain.gain.setValueAtTime(0.65, now + holdDuration)
+  chordGain.gain.setValueAtTime(0.95, now + holdDuration)
   // Smooth 3.5s crossfade out
   chordGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration)
 
@@ -114,7 +114,7 @@ function playContinuousPadChord() {
     osc2.frequency.setValueAtTime(freq, now)
     osc2.detune.setValueAtTime(-3.5, now)
 
-    const voiceVol = i === 0 ? 0.26 : 0.20
+    const voiceVol = i === 0 ? 0.38 : 0.30
     voiceGain.gain.setValueAtTime(voiceVol, now)
 
     osc1.connect(voiceGain)
