@@ -36,14 +36,24 @@ function getAudioContext(): AudioContext | null {
   return audioCtx
 }
 
+const MASTER_VOLUME = 0.85
+
 function initAudioGraph() {
   if (audioCtx && masterGain) return
   const ctx = getAudioContext()
   if (!ctx) return
 
+  const compressor = ctx.createDynamicsCompressor()
+  compressor.threshold.setValueAtTime(-14, ctx.currentTime)
+  compressor.knee.setValueAtTime(12, ctx.currentTime)
+  compressor.ratio.setValueAtTime(4, ctx.currentTime)
+  compressor.attack.setValueAtTime(0.01, ctx.currentTime)
+  compressor.release.setValueAtTime(0.25, ctx.currentTime)
+
   masterGain = ctx.createGain()
-  masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
-  masterGain.connect(ctx.destination)
+  masterGain.gain.setValueAtTime(MASTER_VOLUME, ctx.currentTime)
+  masterGain.connect(compressor)
+  compressor.connect(ctx.destination)
 }
 
 // Spawns a continuous, warm, filtered pad chord that gently crossfades
@@ -70,16 +80,16 @@ function playContinuousPadChord() {
   // Warm lowpass filter — smooths highs without burying laptop/phone speakers
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(680, now)
-  filter.frequency.exponentialRampToValueAtTime(920, now + totalDuration / 2)
-  filter.frequency.exponentialRampToValueAtTime(640, now + totalDuration)
+  filter.frequency.setValueAtTime(950, now)
+  filter.frequency.exponentialRampToValueAtTime(1300, now + totalDuration / 2)
+  filter.frequency.exponentialRampToValueAtTime(900, now + totalDuration)
 
   const chordGain = ctx.createGain()
   chordGain.gain.setValueAtTime(0.0001, now)
   // Smooth 1.5s swell in
-  chordGain.gain.linearRampToValueAtTime(0.38, now + 1.5)
+  chordGain.gain.linearRampToValueAtTime(0.65, now + 1.5)
   // Hold steady
-  chordGain.gain.setValueAtTime(0.38, now + holdDuration)
+  chordGain.gain.setValueAtTime(0.65, now + holdDuration)
   // Smooth 3.5s crossfade out
   chordGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration)
 
@@ -104,7 +114,7 @@ function playContinuousPadChord() {
     osc2.frequency.setValueAtTime(freq, now)
     osc2.detune.setValueAtTime(-3.5, now)
 
-    const voiceVol = i === 0 ? 0.18 : 0.12
+    const voiceVol = i === 0 ? 0.26 : 0.20
     voiceGain.gain.setValueAtTime(voiceVol, now)
 
     osc1.connect(voiceGain)
@@ -156,7 +166,7 @@ function setupAutoplayUnlock() {
           initAudioGraph()
           if (masterGain) {
             masterGain.gain.cancelScheduledValues(ctx.currentTime)
-            masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
+            masterGain.gain.setValueAtTime(MASTER_VOLUME, ctx.currentTime)
           }
           playContinuousPadChord()
         }
@@ -190,7 +200,7 @@ export function startCalmMusic() {
 
   if (masterGain && ctx) {
     masterGain.gain.cancelScheduledValues(ctx.currentTime)
-    masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
+    masterGain.gain.setValueAtTime(MASTER_VOLUME, ctx.currentTime)
   }
 
   if (ctx.state === 'suspended') {
