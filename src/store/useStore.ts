@@ -18,10 +18,17 @@ import { createSeedData, createSampleTransactions, createSampleGoals, createSamp
 import { uid } from '../utils/id'
 import { generateInsights, dedupeInsights } from '../utils/insights'
 import { monthKey, todayISO, nowTime, daysInMonth } from '../utils/date'
-import { money } from '../utils/money'
 import { loadUserData, saveUserData, deleteUserData } from '../lib/firestore'
 import { fetchExchangeRate, roundMoney } from '../utils/currency'
 import { auth } from '../lib/firebase'
+import {
+  pickAllowedAppData,
+  sanitizeNonNegativeAmount,
+  sanitizePhone,
+  sanitizePositiveAmount,
+  sanitizeText,
+  sanitizeUpiId,
+} from '../utils/security'
 
 // ---------------------------------------------------------------------------
 // Global store — single source of truth for all Fiscora data, persisted to
@@ -143,12 +150,12 @@ export const useStore = create<FiscoraState>()(
       completeOnboarding: (profilePatch, prefsPatch) => {
         const profile: UserProfile = {
           id: uid('usr-'),
-          name: profilePatch.name?.trim() || 'Friend',
+          name: sanitizeText(profilePatch.name, 60) || 'Friend',
           avatarEmoji: profilePatch.avatarEmoji ?? '🫶',
-          monthlyIncome: profilePatch.monthlyIncome ?? 0,
-          expectedFixedExpenses: profilePatch.expectedFixedExpenses ?? 0,
-          savingsGoalMonthly: profilePatch.savingsGoalMonthly ?? 0,
-          campus: profilePatch.campus ?? null,
+          monthlyIncome: sanitizeNonNegativeAmount(profilePatch.monthlyIncome),
+          expectedFixedExpenses: sanitizeNonNegativeAmount(profilePatch.expectedFixedExpenses),
+          savingsGoalMonthly: sanitizeNonNegativeAmount(profilePatch.savingsGoalMonthly),
+          campus: profilePatch.campus ? sanitizeText(profilePatch.campus, 80) || null : null,
           createdAt: new Date().toISOString(),
           onboardingCompleted: true,
           lastSeenAt: new Date().toISOString(),
@@ -208,7 +215,20 @@ export const useStore = create<FiscoraState>()(
       },
 
       updateProfile: (patch) =>
-        set((s) => ({ profile: s.profile ? { ...s.profile, ...patch, lastSeenAt: new Date().toISOString() } : s.profile })),
+        set((s) => ({
+          profile: s.profile
+            ? {
+                ...s.profile,
+                ...patch,
+                name: patch.name !== undefined ? sanitizeText(patch.name, 60) || s.profile.name : s.profile.name,
+                campus: patch.campus !== undefined ? (patch.campus ? sanitizeText(patch.campus, 80) || null : null) : s.profile.campus,
+                monthlyIncome: patch.monthlyIncome !== undefined ? sanitizeNonNegativeAmount(patch.monthlyIncome) : s.profile.monthlyIncome,
+                expectedFixedExpenses: patch.expectedFixedExpenses !== undefined ? sanitizeNonNegativeAmount(patch.expectedFixedExpenses) : s.profile.expectedFixedExpenses,
+                savingsGoalMonthly: patch.savingsGoalMonthly !== undefined ? sanitizeNonNegativeAmount(patch.savingsGoalMonthly) : s.profile.savingsGoalMonthly,
+                lastSeenAt: new Date().toISOString(),
+              }
+            : s.profile,
+        })),
 
       updatePreferences: (patch) => {
         set((s) => ({ preferences: { ...s.preferences, ...patch } }))
@@ -216,7 +236,16 @@ export const useStore = create<FiscoraState>()(
       },
 
       addTransaction: (t) => {
-        const tx: Transaction = { ...t, id: uid('tx-'), createdAt: new Date().toISOString() }
+        const cleanAmount = Math.max(0.01, sanitizePositiveAmount(t.amount))
+        const tx: Transaction = {
+          ...t,
+          amount: cleanAmount,
+          note: t.note ? sanitizeText(t.note, 200) : undefined,
+          merchant: t.merchant ? sanitizeText(t.merchant, 80) : undefined,
+          subcategory: t.subcategory ? sanitizeText(t.subcategory, 60) : undefined,
+          id: uid('tx-'),
+          createdAt: new Date().toISOString(),
+        }
         set((s) => ({ transactions: [tx, ...s.transactions] }))
         // Remember the amount for one-tap quick-pick later.
         get().pushRecentAmount(tx.amount)
@@ -250,8 +279,16 @@ export const useStore = create<FiscoraState>()(
       },
 
       updateTransaction: (id, patch) => {
+        const cleanPatch = { ...patch }
+        if (cleanPatch.amount !== undefined) {
+          const amt = sanitizePositiveAmount(cleanPatch.amount)
+          if (amt <= 0) return
+          cleanPatch.amount = amt
+        }
+        if (cleanPatch.note !== undefined) cleanPatch.note = sanitizeText(cleanPatch.note, 200) || undefined
+        if (cleanPatch.merchant !== undefined) cleanPatch.merchant = sanitizeText(cleanPatch.merchant, 80) || undefined
         set((s) => ({
-          transactions: s.transactions.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+          transactions: s.transactions.map((t) => (t.id === id ? { ...t, ...cleanPatch } : t)),
         }))
         get().regenerateInsights()
       },
@@ -281,23 +318,34 @@ export const useStore = create<FiscoraState>()(
         set((s) => ({ categories: s.categories.filter((c) => c.id !== id) })),
 
       setBudget: (month, categoryId, amount) => {
+        const cleanAmount = sanitizeNonNegativeAmount(amount)
         set((s) => {
           const exists = s.budgets.some((b) => b.month === month && b.categoryId === categoryId)
           const budgets = exists
-            ? s.budgets.map((b) => (b.month === month && b.categoryId === categoryId ? { ...b, amount } : b))
-            : [...s.budgets, { id: uid('bud-'), month, categoryId, amount }]
+            ? s.budgets.map((b) => (b.month === month && b.categoryId === categoryId ? { ...b, amount: cleanAmount } : b))
+            : [...s.budgets, { id: uid('bud-'), month, categoryId, amount: cleanAmount }]
           return { budgets }
         })
         get().regenerateInsights()
       },
 
-      addGoal: (g) =>
+      addGoal: (g) => {
+        const cleanTarget = sanitizePositiveAmount(g.target)
+        if (cleanTarget <= 0) return
         set((s) => ({
           goals: [
             ...s.goals,
-            { ...g, id: uid('goal-'), createdAt: new Date().toISOString(), contributions: [] },
+            {
+              ...g,
+              name: sanitizeText(g.name, 80) || 'Goal',
+              target: cleanTarget,
+              id: uid('goal-'),
+              createdAt: new Date().toISOString(),
+              contributions: [],
+            },
           ],
-        })),
+        }))
+      },
 
       updateGoal: (id, patch) =>
         set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
@@ -324,8 +372,13 @@ export const useStore = create<FiscoraState>()(
         }),
 
       addGoalContribution: (goalId, amount) => {
+        const cleanAmount = sanitizePositiveAmount(amount)
+        const targetGoal = get().goals.find((g) => g.id === goalId)
+        if (cleanAmount <= 0 || !targetGoal) {
+          return { id: '', amount: 0, date: todayISO() }
+        }
         const txId = uid('tx-')
-        const contribution: GoalContribution = { id: uid('gc-'), amount, date: todayISO(), transactionId: txId }
+        const contribution: GoalContribution = { id: uid('gc-'), amount: cleanAmount, date: todayISO(), transactionId: txId }
         set((s) => ({
           goals: s.goals.map((g) =>
             g.id === goalId
@@ -337,12 +390,12 @@ export const useStore = create<FiscoraState>()(
             {
               id: txId,
               type: 'expense',
-              amount,
+              amount: cleanAmount,
               categoryId: s.categories.find((c) => c.name === 'Misc')?.id ?? s.categories[0]?.id ?? 'misc',
               subcategory: 'Savings',
               date: todayISO(),
               time: nowTime(),
-              note: `Saved toward "${s.goals.find((g) => g.id === goalId)?.name}"`,
+              note: `Saved toward "${sanitizeText(targetGoal.name, 60)}"`,
               paymentMode: 'other',
               needVsWant: 'need',
               tags: ['savings'],
@@ -357,28 +410,37 @@ export const useStore = create<FiscoraState>()(
         return contribution
       },
 
-      addSavingsEntry: (amount, note) =>
+      addSavingsEntry: (amount, note) => {
+        const cleanAmount = sanitizePositiveAmount(amount)
+        if (cleanAmount <= 0) return
         set((s) => ({
           savings: [
             {
               id: uid('sv-'),
-              amount: money(amount),
+              amount: cleanAmount,
               date: todayISO(),
-              note: note?.trim() ? note.trim() : undefined,
+              note: sanitizeText(note, 160) || undefined,
               createdAt: new Date().toISOString(),
             },
             ...s.savings,
           ],
-        })),
+        }))
+      },
 
       deleteSavingsEntry: (id) =>
         set((s) => ({ savings: s.savings.filter((e) => e.id !== id) })),
 
       addDebt: (entry) => {
+        const cleanAmount = Math.max(0.01, sanitizePositiveAmount(entry.amount))
         const debt: DebtEntry = {
           ...entry,
+          personName: sanitizeText(entry.personName, 80) || 'Friend',
+          description: sanitizeText(entry.description, 160),
+          category: sanitizeText(entry.category, 60) || 'Other',
+          upiId: entry.upiId ? sanitizeUpiId(entry.upiId) || undefined : undefined,
+          contactPhone: entry.contactPhone ? sanitizePhone(entry.contactPhone) || undefined : undefined,
           id: uid('debt-'),
-          amount: money(entry.amount),
+          amount: cleanAmount,
           status: 'pending',
           createdAt: new Date().toISOString(),
         }
@@ -386,15 +448,26 @@ export const useStore = create<FiscoraState>()(
         return debt
       },
 
-      updateDebt: (id, patch) =>
+      updateDebt: (id, patch) => {
+        const cleanPatch = { ...patch }
+        if (cleanPatch.amount !== undefined) {
+          const amt = sanitizePositiveAmount(cleanPatch.amount)
+          if (amt <= 0) return
+          cleanPatch.amount = amt
+        }
+        if (cleanPatch.personName !== undefined) cleanPatch.personName = sanitizeText(cleanPatch.personName, 80) || 'Friend'
+        if (cleanPatch.description !== undefined) cleanPatch.description = sanitizeText(cleanPatch.description, 160)
+        if (cleanPatch.upiId !== undefined) cleanPatch.upiId = sanitizeUpiId(cleanPatch.upiId) || undefined
+        if (cleanPatch.contactPhone !== undefined) cleanPatch.contactPhone = sanitizePhone(cleanPatch.contactPhone) || undefined
         set((s) => ({
-          debts: (s.debts || []).map((d) => (d.id === id ? { ...d, ...patch } : d)),
-        })),
+          debts: (s.debts || []).map((d) => (d.id === id ? { ...d, ...cleanPatch } : d)),
+        }))
+      },
 
       settleDebt: (id) =>
         set((s) => ({
           debts: (s.debts || []).map((d) =>
-            d.id === id
+            d.id === id && d.status !== 'settled'
               ? {
                   ...d,
                   status: 'settled',
@@ -488,8 +561,9 @@ export const useStore = create<FiscoraState>()(
       // ---- Firestore sync ----
       applyRemoteData: (data: AppData | null) => {
         if (!data) return false
-        if (data.onboardingCompletedAt) {
-          const merged = { ...emptyData(), ...data }
+        const safeRemote = pickAllowedAppData(data)
+        if (safeRemote.onboardingCompletedAt) {
+          const merged = { ...emptyData(), ...safeRemote }
           // Remove orphaned auto-logged contribution expenses for goals that
           // were deleted before the fix that refunds them on delete.
           const goalIds = new Set(merged.goals.map((g) => g.id))
@@ -558,7 +632,7 @@ export const useStore = create<FiscoraState>()(
       version: 2,
       migrate: (persisted, version) => {
         try {
-          const p = persisted as Partial<AppData> | undefined
+          const p = pickAllowedAppData(persisted)
           const base = emptyData()
           const data: AppData = {
             ...base,

@@ -2,9 +2,53 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each user can read and write only their own document
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedUserFields(data) {
+      return data.keys().hasOnly([
+        'version',
+        'profile',
+        'incomeSources',
+        'transactions',
+        'categories',
+        'budgets',
+        'goals',
+        'savings',
+        'debts',
+        'preferences',
+        'insights',
+        'dismissedInsightIds',
+        'onboardingCompletedAt',
+        'updatedAt'
+      ]);
+    }
+
+    function isValidUserPayload(data) {
+      return hasOnlyAllowedUserFields(data)
+        && data.version is int
+        && data.preferences is map
+        && data.transactions is list && data.transactions.size() <= 5000
+        && data.incomeSources is list && data.incomeSources.size() <= 100
+        && data.categories is list && data.categories.size() <= 100
+        && data.budgets is list && data.budgets.size() <= 500
+        && data.goals is list && data.goals.size() <= 200
+        && data.savings is list && data.savings.size() <= 2000
+        && data.debts is list && data.debts.size() <= 1000
+        && data.insights is list && data.insights.size() <= 200
+        && data.dismissedInsightIds is list && data.dismissedInsightIds.size() <= 500;
+    }
+
+    // Each user can read, write, and delete only their own validated document
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserPayload(request.resource.data);
+    }
+
+    // Deny all other collections by default
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

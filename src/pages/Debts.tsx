@@ -18,6 +18,7 @@ import { Card, cx } from '../components/ui/primitives'
 import { formatMoney } from '../utils/money'
 import { todayISO } from '../utils/date'
 import { triggerHaptic } from '../utils/haptics'
+import { sanitizeUpiId } from '../utils/security'
 import type { DebtEntry, DebtType } from '../types'
 
 const QUICK_CATEGORIES = [
@@ -628,9 +629,10 @@ export function Debts() {
                           )}
 
                           {/* UPI Quick Pay Link (for Borrowed) */}
-                          {!isLent && debt.upiId && (
+                          {!isLent && sanitizeUpiId(debt.upiId) && debt.amount > 0 && (
                             <a
-                              href={`upi://pay?pa=${encodeURIComponent(debt.upiId)}&pn=${encodeURIComponent(debt.personName)}&am=${debt.amount}&cu=INR`}
+                              href={`upi://pay?pa=${encodeURIComponent(sanitizeUpiId(debt.upiId))}&pn=${encodeURIComponent(debt.personName)}&am=${debt.amount}&cu=INR`}
+                              rel="noopener noreferrer"
                               className="px-2.5 py-1.5 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/30 text-accent text-xs font-mono flex items-center gap-1 transition-all cursor-pointer"
                               title="Pay via UPI app on phone"
                             >

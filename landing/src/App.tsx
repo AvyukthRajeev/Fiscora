@@ -9,6 +9,35 @@ import { Footer } from './components/Footer'
 import { ScrollReveal } from './components/ScrollReveal'
 import { playWarpSound } from './utils/audio'
 
+const DEFAULT_APP_URL = 'https://fiscora-students.web.app'
+const ALLOWED_APP_ORIGINS = new Set([
+  'https://fiscora-students.web.app',
+  'https://fiscora-b40f8.web.app',
+])
+
+function resolveSafeTargetUrl(candidate: string | null): string | null {
+  if (!candidate) return null
+  try {
+    const parsed = new URL(candidate)
+    if (ALLOWED_APP_ORIGINS.has(parsed.origin)) {
+      return parsed.toString()
+    }
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    if (
+      isLocalHost &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.toString()
+    }
+  } catch {
+    // Reject malformed URLs, javascript:, data:, etc.
+  }
+  return null
+}
+
 export function App() {
   const [accent, setAccent] = useState<string>(() => {
     return localStorage.getItem('fiscora_accent') || 'emerald'
@@ -17,13 +46,14 @@ export function App() {
   const [targetUrl] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
-      const toParam = params.get('to') || params.get('app')
+      const toParam = resolveSafeTargetUrl(params.get('to') || params.get('app'))
       if (toParam) return toParam
-      const saved = localStorage.getItem('fiscora_target_url')
+      const saved = resolveSafeTargetUrl(localStorage.getItem('fiscora_target_url'))
       if (saved) return saved
+      localStorage.removeItem('fiscora_target_url')
     }
     // Live Fiscora Web App production URL
-    return 'https://fiscora-students.web.app'
+    return DEFAULT_APP_URL
   })
 
   const [isWarping, setIsWarping] = useState(false)

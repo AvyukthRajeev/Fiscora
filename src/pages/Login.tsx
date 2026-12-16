@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   GoogleAuthProvider,
   OAuthProvider,
@@ -51,6 +51,17 @@ export function Login() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [lockUntil, setLockUntil] = useState(0)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  const lockSecondsLeft = Math.max(0, Math.ceil((lockUntil - nowMs) / 1000))
+
+  useEffect(() => {
+    if (lockUntil <= Date.now()) return
+    const timer = setInterval(() => setNowMs(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [lockUntil])
 
   // ---- Social providers ----
 
@@ -81,15 +92,32 @@ export function Login() {
 
   const handleEmail = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (lockSecondsLeft > 0) {
+      setError(`Too many failed attempts. Please wait ${lockSecondsLeft}s before trying again.`)
+      return
+    }
+    if (isSignUp && password.length < 8) {
+      setError('Password must be at least 8 characters long.')
+      return
+    }
     setError('')
     setLoading(true)
     try {
       if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password)
+        await createUserWithEmailAndPassword(auth, email.trim(), password)
       } else {
-        await signInWithEmailAndPassword(auth, email, password)
+        await signInWithEmailAndPassword(auth, email.trim(), password)
       }
+      setFailedAttempts(0)
+      setLockUntil(0)
     } catch (e: unknown) {
+      const nextFails = failedAttempts + 1
+      setFailedAttempts(nextFails)
+      if (nextFails >= 3) {
+        const cooldownMs = Math.min(30_000, 2 ** (nextFails - 2) * 1000)
+        setNowMs(Date.now())
+        setLockUntil(Date.now() + cooldownMs)
+      }
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -118,8 +146,11 @@ export function Login() {
       {/* Full-screen 3D background */}
       <iframe
         src="https://my.spline.design/reactiveorb-6AXCwS7t968JvycKBLXygE3D/"
+        title="Fiscora 3D background"
         className="spline-bg"
         frameBorder="0"
+        sandbox="allow-scripts allow-same-origin"
+        referrerPolicy="no-referrer"
         allow="autoplay"
       />
 
