@@ -1,5 +1,6 @@
 // Cyberpunk Electro Beat Engine (Web Audio API)
 // 128 BPM punchy kick + layered clap/snare + rolling hi-hat groove + sidechained bass & synth stabs.
+// Hardened for macOS Safari, iOS WebKit, Chrome, and Firefox autoplay policies.
 
 let audioCtx: AudioContext | null = null
 let isPlaying = true // ON by default
@@ -64,6 +65,19 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer
 }
 
+/** Play a 1-sample silent buffer to force macOS/iOS Safari WebKit audio hardware awake. */
+function unlockSafariAudio(ctx: AudioContext) {
+  try {
+    const buf = ctx.createBuffer(1, 1, 22050)
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.connect(ctx.destination)
+    src.start(0)
+  } catch {
+    // ignore
+  }
+}
+
 function initAudioGraph() {
   if (audioCtx && masterGain) return
   const ctx = getAudioContext()
@@ -85,7 +99,6 @@ function initAudioGraph() {
 function triggerKick(ctx: AudioContext, time: number, accent = 1) {
   if (!masterGain) return
 
-  // Sub body
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
   osc.type = 'sine'
@@ -101,7 +114,6 @@ function triggerKick(ctx: AudioContext, time: number, accent = 1) {
   osc.start(time)
   osc.stop(time + 0.27)
 
-  // Punchy beater click so it cuts through laptop/phone speakers
   const clickOsc = ctx.createOscillator()
   const clickGain = ctx.createGain()
   clickOsc.type = 'triangle'
@@ -119,7 +131,6 @@ function triggerKick(ctx: AudioContext, time: number, accent = 1) {
 function triggerSnareClap(ctx: AudioContext, time: number, level = 1) {
   if (!masterGain) return
 
-  // Tonal punch body
   const body = ctx.createOscillator()
   const bodyGain = ctx.createGain()
   body.type = 'triangle'
@@ -132,7 +143,6 @@ function triggerSnareClap(ctx: AudioContext, time: number, level = 1) {
   body.start(time)
   body.stop(time + 0.11)
 
-  // Layered noise crack / clap burst
   const src = ctx.createBufferSource()
   src.buffer = getNoiseBuffer(ctx)
   const filter = ctx.createBiquadFilter()
@@ -269,6 +279,10 @@ function startSequencer() {
 
   schedulerTimer = setInterval(() => {
     if (!isPlaying || !audioCtx || audioCtx.state !== 'running') return
+    // Guard against tab-backgrounding drift
+    if (nextStepTime < audioCtx.currentTime - 0.1) {
+      nextStepTime = audioCtx.currentTime + 0.02
+    }
     while (nextStepTime < audioCtx.currentTime + LOOKAHEAD_SEC) {
       scheduleStep(audioCtx, currentStep, nextStepTime)
       nextStepTime += STEP_DURATION
@@ -279,19 +293,21 @@ function startSequencer() {
 
 function removeUnlockListeners(unlock: () => void) {
   unlockListenersAttached = false
-  window.removeEventListener('pointerdown', unlock)
-  window.removeEventListener('click', unlock)
-  window.removeEventListener('keydown', unlock)
-  window.removeEventListener('touchstart', unlock)
+  document.removeEventListener('click', unlock, true)
+  document.removeEventListener('pointerup', unlock, true)
+  document.removeEventListener('touchend', unlock, true)
+  document.removeEventListener('keydown', unlock, true)
 }
 
 function setupAutoplayUnlock() {
-  if (typeof window === 'undefined' || unlockListenersAttached) return
+  if (typeof document === 'undefined' || unlockListenersAttached) return
   unlockListenersAttached = true
 
   const unlock = () => {
     const ctx = getAudioContext()
     if (!ctx) return
+
+    unlockSafariAudio(ctx)
 
     const startIfReady = () => {
       if (ctx.state === 'running') {
@@ -314,21 +330,23 @@ function setupAutoplayUnlock() {
     }
   }
 
-  window.addEventListener('pointerdown', unlock, { passive: true })
-  window.addEventListener('click', unlock, { passive: true })
-  window.addEventListener('keydown', unlock, { passive: true })
-  window.addEventListener('touchstart', unlock, { passive: true })
+  // Capture-phase user-activation events required by macOS/iOS Safari
+  document.addEventListener('click', unlock, { capture: true, passive: true })
+  document.addEventListener('pointerup', unlock, { capture: true, passive: true })
+  document.addEventListener('touchend', unlock, { capture: true, passive: true })
+  document.addEventListener('keydown', unlock, { capture: true, passive: true })
 }
 
 export function startCalmMusic() {
-  const ctx = getAudioContext()
-  if (!ctx) return
-
   isPlaying = true
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem('fiscora_music_enabled', 'true')
   }
 
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  unlockSafariAudio(ctx)
   initAudioGraph()
 
   if (masterGain && ctx) {
@@ -364,6 +382,13 @@ export function stopCalmMusic() {
 }
 
 export function toggleCalmMusic(): boolean {
+  // If browser autoplay was suspended on load and user clicks the button,
+  // unlock and start playing instead of turning it OFF.
+  if (isPlaying && (!audioCtx || audioCtx.state !== 'running')) {
+    startCalmMusic()
+    return true
+  }
+
   if (isPlaying) {
     stopCalmMusic()
   } else {
@@ -382,21 +407,12 @@ export function isCalmMusicPlaying(): boolean {
   return true
 }
 
-// Auto-initialize ON by default
+// Arm gesture unlock on load without creating AudioContext prematurely
 if (typeof window !== 'undefined') {
   const shouldPlay = isCalmMusicPlaying()
   if (shouldPlay) {
     isPlaying = true
     setupAutoplayUnlock()
-    try {
-      const ctx = getAudioContext()
-      if (ctx && ctx.state === 'running') {
-        initAudioGraph()
-        startSequencer()
-      }
-    } catch {
-      // Handled by user gesture unlock
-    }
   } else {
     isPlaying = false
   }
