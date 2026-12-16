@@ -7,6 +7,7 @@ let isPlaying = true // ON by default
 let schedulerTimer: ReturnType<typeof setTimeout> | null = null
 let masterGain: GainNode | null = null
 let currentVoiceGains: GainNode[] = []
+let unlockListenersAttached = false
 
 // Lush, continuous ambient chords (warm frequencies in Hz)
 const AMBIENT_PAD_CHORDS = [
@@ -41,7 +42,7 @@ function initAudioGraph() {
   if (!ctx) return
 
   masterGain = ctx.createGain()
-  masterGain.gain.setValueAtTime(0.24, ctx.currentTime)
+  masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
   masterGain.connect(ctx.destination)
 }
 
@@ -49,9 +50,14 @@ function initAudioGraph() {
 function playContinuousPadChord() {
   if (!isPlaying) return
   const ctx = getAudioContext()
-  if (!ctx) return
+  if (!ctx || ctx.state !== 'running') return
   if (!masterGain) initAudioGraph()
   if (!masterGain) return
+
+  if (schedulerTimer) {
+    clearTimeout(schedulerTimer)
+    schedulerTimer = null
+  }
 
   const chord = AMBIENT_PAD_CHORDS[chordIndex % AMBIENT_PAD_CHORDS.length]
   chordIndex++
@@ -61,19 +67,19 @@ function playContinuousPadChord() {
   const crossfadeDuration = 3.5 // 3.5s smooth crossfade into next
   const totalDuration = holdDuration + crossfadeDuration
 
-  // Lowpass filter for deep, soothing analog warmth (cuts off high-pitch harshness)
+  // Warm lowpass filter — smooths highs without burying laptop/phone speakers
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(360, now)
-  filter.frequency.exponentialRampToValueAtTime(440, now + totalDuration / 2)
-  filter.frequency.exponentialRampToValueAtTime(340, now + totalDuration)
+  filter.frequency.setValueAtTime(680, now)
+  filter.frequency.exponentialRampToValueAtTime(920, now + totalDuration / 2)
+  filter.frequency.exponentialRampToValueAtTime(640, now + totalDuration)
 
   const chordGain = ctx.createGain()
   chordGain.gain.setValueAtTime(0.0001, now)
-  // Gentle 3s swell in
-  chordGain.gain.linearRampToValueAtTime(0.12, now + 3.0)
+  // Smooth 1.5s swell in
+  chordGain.gain.linearRampToValueAtTime(0.38, now + 1.5)
   // Hold steady
-  chordGain.gain.setValueAtTime(0.12, now + holdDuration)
+  chordGain.gain.setValueAtTime(0.38, now + holdDuration)
   // Smooth 3.5s crossfade out
   chordGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration)
 
@@ -91,14 +97,14 @@ function playContinuousPadChord() {
     osc1.type = i === 0 ? 'sine' : 'triangle'
     osc2.type = 'sine'
 
-    // Subtle detune (+3 cents and -3 cents) creates continuous lush chorus
+    // Subtle detune (+3.5 cents and -3.5 cents) creates continuous lush chorus
     osc1.frequency.setValueAtTime(freq, now)
     osc1.detune.setValueAtTime(3.5, now)
 
     osc2.frequency.setValueAtTime(freq, now)
     osc2.detune.setValueAtTime(-3.5, now)
 
-    const voiceVol = i === 0 ? 0.08 : 0.045
+    const voiceVol = i === 0 ? 0.18 : 0.12
     voiceGain.gain.setValueAtTime(voiceVol, now)
 
     osc1.connect(voiceGain)
@@ -120,33 +126,54 @@ function playContinuousPadChord() {
 
   // Schedule the NEXT chord before the current one finishes (seamless continuous overlap)
   schedulerTimer = setTimeout(() => {
+    schedulerTimer = null
     if (isPlaying) {
       playContinuousPadChord()
     }
   }, holdDuration * 1000)
 }
 
+function removeUnlockListeners(unlock: () => void) {
+  unlockListenersAttached = false
+  window.removeEventListener('pointerdown', unlock)
+  window.removeEventListener('click', unlock)
+  window.removeEventListener('keydown', unlock)
+  window.removeEventListener('touchstart', unlock)
+}
+
 function setupAutoplayUnlock() {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || unlockListenersAttached) return
+  unlockListenersAttached = true
 
   const unlock = () => {
     const ctx = getAudioContext()
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {})
+    if (!ctx) return
+
+    const startIfReady = () => {
+      if (ctx.state === 'running') {
+        removeUnlockListeners(unlock)
+        if (isPlaying && !schedulerTimer) {
+          initAudioGraph()
+          if (masterGain) {
+            masterGain.gain.cancelScheduledValues(ctx.currentTime)
+            masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
+          }
+          playContinuousPadChord()
+        }
+      }
     }
-    if (isPlaying && !schedulerTimer) {
-      initAudioGraph()
-      playContinuousPadChord()
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(startIfReady).catch(() => {})
+    } else {
+      startIfReady()
     }
-    window.removeEventListener('pointerdown', unlock)
-    window.removeEventListener('keydown', unlock)
-    window.removeEventListener('scroll', unlock)
-    window.removeEventListener('touchstart', unlock)
   }
 
+  // Only valid user-activation gestures (scroll does NOT unlock Web Audio in Chrome)
   window.addEventListener('pointerdown', unlock, { passive: true })
+  window.addEventListener('click', unlock, { passive: true })
   window.addEventListener('keydown', unlock, { passive: true })
-  window.addEventListener('scroll', unlock, { passive: true })
   window.addEventListener('touchstart', unlock, { passive: true })
 }
 
@@ -162,19 +189,21 @@ export function startCalmMusic() {
   initAudioGraph()
 
   if (masterGain && ctx) {
-    masterGain.gain.setValueAtTime(0.24, ctx.currentTime)
+    masterGain.gain.cancelScheduledValues(ctx.currentTime)
+    masterGain.gain.setValueAtTime(0.45, ctx.currentTime)
   }
 
   if (ctx.state === 'suspended') {
+    setupAutoplayUnlock()
     ctx.resume().then(() => {
-      if (schedulerTimer) clearTimeout(schedulerTimer)
-      playContinuousPadChord()
-    }).catch(() => {
-      setupAutoplayUnlock()
-    })
+      if (isPlaying && !schedulerTimer) {
+        playContinuousPadChord()
+      }
+    }).catch(() => {})
   } else {
-    if (schedulerTimer) clearTimeout(schedulerTimer)
-    playContinuousPadChord()
+    if (!schedulerTimer) {
+      playContinuousPadChord()
+    }
   }
 }
 
@@ -185,7 +214,10 @@ export function stopCalmMusic() {
     schedulerTimer = null
   }
   if (masterGain && audioCtx) {
-    masterGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6)
+    const now = audioCtx.currentTime
+    masterGain.gain.cancelScheduledValues(now)
+    masterGain.gain.setValueAtTime(masterGain.gain.value, now)
+    masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.5)
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem('fiscora_music_enabled', 'false')
