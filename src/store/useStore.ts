@@ -512,9 +512,23 @@ export const useStore = create<FiscoraState>()(
 
       loadSampleData: () => {
         const s = get()
-        const income = s.profile?.monthlyIncome ?? 8000
+        const income = s.profile?.monthlyIncome || 8000
         const month = monthKey(new Date())
         set({
+          incomeSources: s.incomeSources.length > 0
+            ? s.incomeSources
+            : [
+                {
+                  id: uid('inc-'),
+                  name: 'Monthly pocket money',
+                  amount: income,
+                  frequency: 'monthly',
+                  receivedOn: `${month}-01`,
+                  active: true,
+                  note: 'Sample allowance',
+                  createdAt: new Date().toISOString(),
+                },
+              ],
           transactions: createSampleTransactions(s.categories, income),
           goals: createSampleGoals(),
           budgets: [{ id: uid('bud-'), month, categoryId: null, amount: income }],
