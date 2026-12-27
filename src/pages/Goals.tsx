@@ -81,8 +81,8 @@ export function Goals() {
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50">Goal buckets</h1>
           <p className="mt-0.5 text-sm text-slate-500">Save a little, often.</p>
         </div>
-        <button type="button" onClick={() => setShowCreate(true)} className="btn-primary px-4 py-2.5">
-          <Plus size={16} /> <span className="hidden sm:inline">New goal</span>
+        <button type="button" onClick={() => setShowCreate(true)} className="btn-primary px-3.5 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm shrink-0">
+          <Plus size={16} /> <span>New goal</span>
         </button>
       </div>
 
@@ -114,22 +114,22 @@ export function Goals() {
             <Card key={goal.id} className="relative h-full overflow-hidden p-5 card-hover">
               <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-15 blur-2xl" style={{ background: goal.color }} />
               <div className="relative">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between gap-2 sm:gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                       style={{ background: `${goal.color}1f`, color: goal.color }}
                     >
                       <CategoryIcon icon={goal.icon} size={20} />
                     </span>
-                    <div>
-                      <div className="font-display text-base font-semibold tracking-tight text-slate-100">{goal.name}</div>
+                    <div className="min-w-0">
+                      <div className="font-display text-base font-semibold tracking-tight text-slate-100 truncate">{goal.name}</div>
                       <div className="text-2xs text-slate-500 tnum">
                         {goal.deadline ? `by ${new Date(goal.deadline + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : 'no deadline'}
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => setTopUpGoal(goal.id)}
@@ -179,7 +179,10 @@ export function Goals() {
         goal={goals.find((g) => g.id === topUpGoal)}
         onClose={() => setTopUpGoal(null)}
         onAdd={(amount) => {
-          if (topUpGoal) addGoalContribution(topUpGoal, amount)
+          if (topUpGoal) {
+            addGoalContribution(topUpGoal, amount)
+            toast('Added to goal bucket')
+          }
           setTopUpGoal(null)
         }}
       />
@@ -297,13 +300,22 @@ function TopUpSheet({
   return (
     <Sheet
       open={Boolean(goal)}
-      onClose={onClose}
+      onClose={() => {
+        setAmount('')
+        onClose()
+      }}
       title={goal ? `Top up · ${goal.name}` : ''}
       footer={
         <button
           type="button"
           disabled={!(parseFloat(amount) > 0)}
-          onClick={() => onAdd(parseFloat(amount))}
+          onClick={() => {
+            const val = parseFloat(amount)
+            if (val > 0) {
+              onAdd(val)
+              setAmount('')
+            }
+          }}
           className="btn-primary w-full py-3.5 text-base"
         >
           Save {formatMoney(parseFloat(amount) || 0, preferences.currency)}

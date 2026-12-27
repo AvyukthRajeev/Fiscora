@@ -32,7 +32,7 @@ export function BottomNav({ onOpenMore }: BottomNavProps) {
   }
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 glass-heavy border-t border-white/[0.08] shadow-[0_-8px_32px_rgba(0,0,0,0.5)]">
+    <nav className="fixed inset-x-0 bottom-0 z-40 bg-ink-950/92 backdrop-blur-2xl border-t border-white/[0.1] shadow-[0_-10px_36px_rgba(0,0,0,0.75)]">
       <div className="flex items-center justify-around px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)]">
         {/* Tab 1: Home */}
         <NavLink

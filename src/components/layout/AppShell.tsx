@@ -102,7 +102,7 @@ export function AppShell() {
       // network hiccups) are silently swallowed; real errors surface in console.
       console.error('[Fiscora] getRedirectResult error:', err)
     })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Scroll to top on route change
@@ -130,38 +130,38 @@ export function AppShell() {
 
   return (
     <>
-    <Background />
-    <div className="min-h-dvh">
-      {/* Desktop sidebar */}
-      <Sidebar />
+      <Background />
+      <div className="min-h-dvh">
+        {/* Desktop sidebar */}
+        <Sidebar />
 
-      {/* Main column */}
-      <div className="lg:pl-[288px]">
-        <main className="mx-auto w-full max-w-5xl px-4 safe-main-top pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-16">
-          <Outlet />
-        </main>
-      </div>
-
-      {/* Mobile bottom dock + command hub */}
-      <div className="lg:hidden">
-        <BottomNav onOpenMore={() => setMoreOpen(true)} />
-        <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
-      </div>
-
-      {/* Desktop floating quick-add (hidden on /burnout and /add where full-screen action controls are active, since sidebar already provides Add Transaction) */}
-      {location.pathname !== '/burnout' && location.pathname !== '/add' && (
-        <div className="no-print fixed bottom-8 right-8 z-40 hidden lg:block">
-          <button
-            type="button"
-            onClick={() => navigate('/add')}
-            className="btn-primary h-14 rounded-2xl px-5 text-base shadow-glow"
-          >
-            <span className="text-xl leading-none">+</span> Add Transaction
-          </button>
+        {/* Main column */}
+        <div className="lg:pl-[288px]">
+          <main className="mx-auto w-full max-w-5xl px-4 safe-main-top pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-16">
+            <Outlet />
+          </main>
         </div>
-      )}
 
-    </div>
+        {/* Mobile bottom dock + command hub */}
+        <div className="lg:hidden">
+          <BottomNav onOpenMore={() => setMoreOpen(true)} />
+          <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
+        </div>
+
+        {/* Desktop floating quick-add (hidden on /burnout and /add where full-screen action controls are active, since sidebar already provides Add Transaction) */}
+        {location.pathname !== '/burnout' && location.pathname !== '/add' && (
+          <div className="no-print fixed bottom-8 right-8 z-40 hidden lg:block">
+            <button
+              type="button"
+              onClick={() => navigate('/add')}
+              className="btn-primary h-14 rounded-2xl px-5 text-base shadow-glow"
+            >
+              <span className="text-xl leading-none">+</span> Add Transaction
+            </button>
+          </div>
+        )}
+
+      </div>
     </>
   )
 }

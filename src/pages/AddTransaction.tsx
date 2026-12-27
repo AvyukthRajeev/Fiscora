@@ -180,7 +180,7 @@ export function AddTransaction() {
             <span className="text-2xs text-slate-500">frequently used first</span>
           )}
         </div>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
           {activeCats.map((c) => {
             const active = c.id === categoryId
             return (

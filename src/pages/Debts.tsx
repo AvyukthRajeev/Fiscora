@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { Card, cx } from '../components/ui/primitives'
+import { Sheet } from '../components/ui/Sheet'
 import { formatMoney } from '../utils/money'
 import { todayISO } from '../utils/date'
 import { triggerHaptic } from '../utils/haptics'
@@ -244,12 +245,13 @@ export function Debts() {
 
     if (cleanPhone) {
       const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
-      window.open(url, '_blank')
+      window.open(url, '_blank', 'noopener,noreferrer')
       showToast('Opening WhatsApp with friendly reminder!')
-    } else {
-      // Copy to clipboard if no phone number
+    } else if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(msg)
       showToast('Friendly reminder copied to clipboard! Paste it in chat 📋')
+    } else {
+      showToast(msg)
     }
   }
 
@@ -383,11 +385,11 @@ export function Debts() {
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         {/* Filter Segmented Control */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-ink-950 border border-white/10 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-ink-950 border border-white/10">
           <button
             onClick={() => setFilter('all')}
             className={cx(
-              'px-3 py-1.5 rounded-xl text-xs font-mono transition-all shrink-0 cursor-pointer',
+              'px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono transition-all cursor-pointer',
               filter === 'all'
                 ? 'bg-white/15 text-white font-bold shadow-sm'
                 : 'text-slate-400 hover:text-white',
@@ -398,7 +400,7 @@ export function Debts() {
           <button
             onClick={() => setFilter('lent')}
             className={cx(
-              'px-3 py-1.5 rounded-xl text-xs font-mono transition-all shrink-0 cursor-pointer flex items-center gap-1.5',
+              'px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono transition-all cursor-pointer flex items-center gap-1',
               filter === 'lent'
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold'
                 : 'text-slate-400 hover:text-emerald-300',
@@ -410,7 +412,7 @@ export function Debts() {
           <button
             onClick={() => setFilter('borrowed')}
             className={cx(
-              'px-3 py-1.5 rounded-xl text-xs font-mono transition-all shrink-0 cursor-pointer flex items-center gap-1.5',
+              'px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono transition-all cursor-pointer flex items-center gap-1',
               filter === 'borrowed'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold'
                 : 'text-slate-400 hover:text-amber-300',
@@ -422,7 +424,7 @@ export function Debts() {
           <button
             onClick={() => setFilter('settled')}
             className={cx(
-              'px-3 py-1.5 rounded-xl text-xs font-mono transition-all shrink-0 cursor-pointer flex items-center gap-1.5',
+              'px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono transition-all cursor-pointer flex items-center gap-1',
               filter === 'settled'
                 ? 'bg-white/15 text-slate-200 font-bold'
                 : 'text-slate-400 hover:text-white',
@@ -565,16 +567,16 @@ export function Debts() {
                         {debt.description}
                       </p>
 
-                      <div className="flex items-center gap-3 text-[10px] font-mono text-slate-500">
-                        <span>{debt.date}</span>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-slate-500">
+                        <span className="whitespace-nowrap">{debt.date}</span>
                         {debt.contactPhone && (
-                          <span>· 📞 {debt.contactPhone}</span>
+                          <span className="whitespace-nowrap">· 📞 {debt.contactPhone}</span>
                         )}
                         {debt.upiId && (
-                          <span>· ⚡ {debt.upiId}</span>
+                          <span className="whitespace-nowrap">· ⚡ {debt.upiId}</span>
                         )}
                         {debt.settledAt && (
-                          <span className="text-emerald-400/80">
+                          <span className="text-emerald-400/80 whitespace-nowrap">
                             · Settled {new Date(debt.settledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                           </span>
                         )}
@@ -669,52 +671,64 @@ export function Debts() {
         )}
       </div>
 
-      {/* Add / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/80 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-ink-900 border border-white/15 p-6 shadow-2xl space-y-5 animate-scale-in">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
-                <Users className="w-5 h-5 text-accent" />
-                <span>{editingId ? 'Edit Split / IOU' : 'Record New Split / IOU'}</span>
-              </h3>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSave} className="space-y-4">
+      {/* Add / Edit Modal (responsive Sheet for mobile & desktop) */}
+      <Sheet
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          <span className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-accent" />
+            <span>{editingId ? 'Edit Split / IOU' : 'Record New Split / IOU'}</span>
+          </span>
+        }
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2.5 rounded-xl text-xs font-mono text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="debt-split-form"
+              className="btn-primary flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-display flex items-center justify-center gap-2 shadow-glow cursor-pointer"
+            >
+              <Check size={14} />
+              <span>{editingId ? 'Update Split' : 'Save Split'}</span>
+            </button>
+          </div>
+        }
+      >
+        <form id="debt-split-form" onSubmit={handleSave} className="space-y-4">
               {/* Type Switcher */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-ink-950 border border-white/10">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2 p-1 rounded-2xl bg-ink-950 border border-white/10">
                 <button
                   type="button"
                   onClick={() => setType('lent')}
                   className={cx(
-                    'py-2.5 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer',
+                    'py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                     type === 'lent'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm'
                       : 'text-slate-400 hover:text-white',
                   )}
                 >
-                  <ArrowDownLeft size={14} className="text-emerald-400" />
-                  <span>Someone owes me (I paid)</span>
+                  <ArrowDownLeft size={14} className="text-emerald-400 shrink-0" />
+                  <span>They owe me</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setType('borrowed')}
                   className={cx(
-                    'py-2.5 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer',
+                    'py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                     type === 'borrowed'
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
                       : 'text-slate-400 hover:text-white',
                   )}
                 >
-                  <ArrowUpRight size={14} className="text-amber-400" />
-                  <span>I owe someone (They paid)</span>
+                  <ArrowUpRight size={14} className="text-amber-400 shrink-0" />
+                  <span>I owe them</span>
                 </button>
               </div>
 
@@ -851,7 +865,7 @@ export function Debts() {
 
               {/* Date */}
               <div className="space-y-1">
-                <label className="text-2xs font-mono uppercase text-slate-500">
+                <label className="text-2xs font-mono uppercase text-slate-400">
                   Date
                 </label>
                 <input
@@ -861,28 +875,8 @@ export function Debts() {
                   className="w-full bg-ink-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:border-accent focus:outline-none"
                 />
               </div>
-
-              {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-mono text-slate-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-primary px-5 py-2.5 rounded-xl text-xs font-display flex items-center gap-2 shadow-glow cursor-pointer"
-                >
-                  <Check size={14} />
-                  <span>{editingId ? 'Update Split' : 'Save Split'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </Sheet>
     </div>
   )
 }

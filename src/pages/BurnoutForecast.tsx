@@ -314,19 +314,19 @@ export function BurnoutForecast() {
               )}
             </div>
 
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cx(
-                    'text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border',
+                    'text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border whitespace-nowrap',
                     metrics.willBurnoutBeforeMonthEnd
                       ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
                       : 'bg-accent/20 text-accent border-accent/30',
                   )}
                 >
-                  {metrics.willBurnoutBeforeMonthEnd ? 'CLIFF WARNING' : 'SMOOTH GLIDE TRAJECTORY'}
+                  {metrics.willBurnoutBeforeMonthEnd ? 'CLIFF WARNING' : 'SMOOTH GLIDE'}
                 </span>
-                <span className="text-slate-400 text-xs font-mono">Day {currentDayNumber} of {totalDays}</span>
+                <span className="text-slate-400 text-xs font-mono whitespace-nowrap">Day {currentDayNumber} of {totalDays}</span>
               </div>
 
               <h2 className="font-display text-lg sm:text-2xl font-bold text-white tracking-tight">
@@ -442,16 +442,16 @@ export function BurnoutForecast() {
           </div>
         </SectionTitle>
 
-        {/* Hover Readout */}
-        <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-between text-xs font-mono">
+        {/* Hover / Tap Readout */}
+        <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <span className="text-slate-400">
             {hoveredDay ? (
               <>Day {hoveredDay} balance: <strong className="text-white">{formatMoney(hoveredPoint?.balance ?? 0, cur)}</strong></>
             ) : (
-              'Hover over any day node to inspect cash balance'
+              'Hover or tap any day on the chart to inspect balance'
             )}
           </span>
-          <span className="text-slate-500">Day 1 to {totalDays}</span>
+          <span className="text-slate-500 whitespace-nowrap">Day 1 to {totalDays}</span>
         </div>
 
         {/* SVG Canvas */}
@@ -593,20 +593,21 @@ export function BurnoutForecast() {
               </g>
             )}
 
-            {/* Interactive Day Inspection Hitboxes */}
+        {/* Interactive Day Inspection Hitboxes (hover on desktop, tap on mobile) */}
             {Array.from({ length: totalDays }).map((_, i) => {
               const d = i + 1
               return (
                 <rect
                   key={d}
-                  x={getX(d) - 6}
+                  x={getX(d) - 7}
                   y={paddingY}
-                  width="12"
+                  width="14"
                   height={graphHeight}
                   fill="transparent"
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredDay(d)}
                   onMouseLeave={() => setHoveredDay(null)}
+                  onClick={() => setHoveredDay((prev) => (prev === d ? null : d))}
                 />
               )
             })}
@@ -614,7 +615,7 @@ export function BurnoutForecast() {
         </div>
 
         {/* Day Milestone Markers */}
-        <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/5 text-center text-xs font-mono">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/5 text-center text-xs font-mono">
           <div className="p-2 rounded-xl bg-white/[0.02]">
             <div className="text-slate-500 text-[10px]">Day 1 (Start)</div>
             <div className="text-white font-bold">{formatMoney(metrics.startingBudget, cur)}</div>

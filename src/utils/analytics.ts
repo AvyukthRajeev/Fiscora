@@ -251,7 +251,7 @@ export function burnoutDate(transactions: Transaction[], key: string, budget: nu
   const dailyRate = spent / Math.max(1, idx + 1)
   if (dailyRate <= 0) return null
   const daysToBurn = Math.floor((budget - spent) / dailyRate)
-  if (daysToBurn < 0) return null
+  if (daysToBurn < 0 || daysToBurn > Math.max(daysLeftInMonth(key), 31)) return null
   const d = new Date()
   d.setDate(d.getDate() + daysToBurn)
   const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })

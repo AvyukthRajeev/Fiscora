@@ -227,16 +227,17 @@ export function Home() {
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 text-xs sm:text-sm text-slate-400 tnum flex items-center gap-1.5">
+              <div className="mt-0.5 text-xs sm:text-sm text-slate-400 tnum flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <span>{formatMoney(safe, cur)} left after today</span>
                 <span>·</span>
-                <span className="text-accent group-hover:underline flex items-center gap-0.5">
+                <span className="text-accent group-hover:underline inline-flex items-center gap-0.5 whitespace-nowrap">
                   Live runway forecast <ChevronRight size={12} />
                 </span>
               </div>
             </div>
           </div>
-          <div className="relative text-left sm:text-right self-end sm:self-center pl-14 sm:pl-0 -mt-2 sm:mt-0">
+          <div className="relative flex items-center justify-between sm:block w-full sm:w-auto pl-14 sm:pl-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]">
+            <span className="text-[11px] font-medium text-slate-500 sm:hidden">Daily limit</span>
             <div className="font-display text-xl sm:text-2xl font-bold text-accent tnum">
               <Counter value={safe} currency={cur} />
             </div>
