@@ -30,7 +30,8 @@ export async function checkAppVersionAndAutoReload(): Promise<void> {
     if (!res.ok) return
 
     const data = await res.json()
-    const remoteBuild = String(data.buildTime || data.version)
+    const rawBuild = String(data.buildTime || data.version || '')
+    const remoteBuild = /^[a-zA-Z0-9._:-]{1,64}$/.test(rawBuild) ? rawBuild : ''
     if (!remoteBuild) return
 
     const localBuild = localStorage.getItem(STORAGE_KEY)
@@ -65,7 +66,7 @@ export async function checkAppVersionAndAutoReload(): Promise<void> {
       }
 
       // Hard-replace location to bypass browser memory cache
-      window.location.replace(`${window.location.origin}${window.location.pathname}?update=${remoteBuild}`)
+      window.location.replace(`${window.location.origin}${window.location.pathname}?update=${encodeURIComponent(remoteBuild)}`)
     }
   } catch (err) {
     // Offline or network error: fail silently so offline PWA continues working

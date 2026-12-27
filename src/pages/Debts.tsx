@@ -243,7 +243,7 @@ export function Debts() {
     const cleanPhone = debt.contactPhone ? debt.contactPhone.replace(/[^\d]/g, '') : ''
     const msg = `Hey ${debt.personName}! 👋 Just checking in about the ${formatMoney(debt.amount, cur)} for the ${debt.description || 'split'}. Whenever you get a chance, could you please UPI it over?${debt.upiId ? ` My UPI ID is ${debt.upiId}` : ''} Thank you! 🙌`
 
-    if (cleanPhone) {
+    if (cleanPhone.length >= 7 && cleanPhone.length <= 15) {
       const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
       window.open(url, '_blank', 'noopener,noreferrer')
       showToast('Opening WhatsApp with friendly reminder!')

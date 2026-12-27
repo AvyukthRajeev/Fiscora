@@ -35,14 +35,16 @@ export async function fetchExchangeRate(fromSymbol: string, toSymbol: string): P
   if (!toISO) throw new Error(`Unsupported currency: ${toSymbol}`)
 
   const url = `https://open.er-api.com/v6/latest/${fromISO}`
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
   if (!res.ok) throw new Error(`Exchange rate API error: ${res.status}`)
 
   const data = await res.json()
   if (data.result !== 'success') throw new Error('Exchange rate API returned an error')
 
   const rate = data.rates?.[toISO]
-  if (typeof rate !== 'number') throw new Error(`Rate not found for ${toISO}`)
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0 || rate > 100000) {
+    throw new Error(`Invalid exchange rate for ${toISO}`)
+  }
 
   return rate
 }

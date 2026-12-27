@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { App } from './App'
 import { useStore } from './store/useStore'
 import { ToastHost } from './components/ui/Toast'
+import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import './index.css'
 
 import { registerSW } from 'virtual:pwa-register'
@@ -73,9 +74,11 @@ function PWARegistration() {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ThemeBridge />
-    <App />
-    <ToastHost />
-    <PWARegistration />
+    <ErrorBoundary>
+      <ThemeBridge />
+      <App />
+      <ToastHost />
+      <PWARegistration />
+    </ErrorBoundary>
   </React.StrictMode>,
 )

@@ -22,7 +22,8 @@ import { loadUserData, saveUserData, deleteUserData } from '../lib/firestore'
 import { fetchExchangeRate, roundMoney } from '../utils/currency'
 import { auth } from '../lib/firebase'
 import {
-  pickAllowedAppData,
+  sanitizeAppData,
+  sanitizeHexColor,
   sanitizeNonNegativeAmount,
   sanitizePhone,
   sanitizePositiveAmount,
@@ -309,10 +310,33 @@ export const useStore = create<FiscoraState>()(
       deleteIncomeSource: (id) =>
         set((s) => ({ incomeSources: s.incomeSources.filter((i) => i.id !== id) })),
 
-      addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: uid('cat-'), builtIn: false }] })),
+      addCategory: (c) =>
+        set((s) => ({
+          categories: [
+            ...s.categories,
+            {
+              ...c,
+              name: sanitizeText(c.name, 40) || 'Category',
+              color: sanitizeHexColor(c.color),
+              id: uid('cat-'),
+              builtIn: false,
+            },
+          ],
+        })),
 
       updateCategory: (id, patch) =>
-        set((s) => ({ categories: s.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+        set((s) => ({
+          categories: s.categories.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  ...patch,
+                  name: patch.name !== undefined ? sanitizeText(patch.name, 40) || c.name : c.name,
+                  color: patch.color !== undefined ? sanitizeHexColor(patch.color, c.color) : c.color,
+                }
+              : c,
+          ),
+        })),
 
       deleteCategory: (id) =>
         set((s) => ({ categories: s.categories.filter((c) => c.id !== id) })),
@@ -575,7 +599,7 @@ export const useStore = create<FiscoraState>()(
       // ---- Firestore sync ----
       applyRemoteData: (data: AppData | null) => {
         if (!data) return false
-        const safeRemote = pickAllowedAppData(data)
+        const safeRemote = sanitizeAppData(data, todayISO())
         if (safeRemote.onboardingCompletedAt) {
           const merged = { ...emptyData(), ...safeRemote }
           // Remove orphaned auto-logged contribution expenses for goals that
@@ -646,7 +670,7 @@ export const useStore = create<FiscoraState>()(
       version: 2,
       migrate: (persisted, version) => {
         try {
-          const p = pickAllowedAppData(persisted)
+          const p = sanitizeAppData(persisted, todayISO())
           const base = emptyData()
           const data: AppData = {
             ...base,
