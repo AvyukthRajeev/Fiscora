@@ -41,7 +41,7 @@ export function SectionTitle({
   className?: string
 }) {
   return (
-    <div className={cx('flex items-center justify-between gap-3', className)}>
+    <div className={cx('flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5', className)}>
       <h2 className="font-display text-sm font-semibold tracking-tight text-slate-200">{children}</h2>
       {action}
     </div>
@@ -72,7 +72,7 @@ export function Stat({
   return (
     <div className={cx('flex flex-col gap-0.5 min-w-0', align === 'right' && 'items-end text-right')}>
       <span className="stat-label">{label}</span>
-      <span className={cx('font-display text-xl font-semibold tracking-tight tnum', toneClass)}>{value}</span>
+      <span className={cx('font-display text-base sm:text-xl font-semibold tracking-tight tnum truncate max-w-full', toneClass)}>{value}</span>
       {sub ? <span className="text-2xs text-slate-500 truncate max-w-full">{sub}</span> : null}
     </div>
   )

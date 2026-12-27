@@ -137,7 +137,7 @@ export function AppShell() {
 
         {/* Main column */}
         <div className="lg:pl-[288px]">
-          <main className="mx-auto w-full max-w-5xl px-4 safe-main-top pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-16">
+          <main className="mx-auto w-full max-w-5xl px-3.5 safe-main-top pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-16">
             <Outlet />
           </main>
         </div>

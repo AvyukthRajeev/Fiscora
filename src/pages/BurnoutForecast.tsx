@@ -254,25 +254,23 @@ export function BurnoutForecast() {
     : null
 
   return (
-    <div className="space-y-6 pb-32">
+    <div className="space-y-4 sm:space-y-6 pb-8">
       {/* Header with Live Sync Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2.5">
-              <Flame className="w-7 h-7 text-accent" />
-              Live Burnout Forecast
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Real-time mathematical runway projection & spend velocity calibration
+          <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+            <Flame className="w-5 h-5 sm:w-7 sm:h-7 text-accent shrink-0" />
+            <span>Runway Forecast</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Live cash runway &amp; daily spend velocity
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 border border-accent/25 text-accent text-xs font-mono">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-            <span>Live Synced · 0ms Latency</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/10 border border-accent/25 text-accent text-[11px] sm:text-xs font-mono">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent animate-pulse" />
+            <span>Live Synced</span>
           </div>
         </div>
       </div>
@@ -291,26 +289,26 @@ export function BurnoutForecast() {
       {/* Primary Status Banner: Smooth Glide vs Cliff Warning */}
       <div
         className={cx(
-          'p-5 sm:p-6 rounded-3xl border relative overflow-hidden shadow-card transition-all',
+          'p-4 sm:p-6 rounded-2xl sm:rounded-3xl border relative overflow-hidden shadow-card transition-all',
           metrics.willBurnoutBeforeMonthEnd
             ? 'bg-gradient-to-r from-rose-950/40 via-ink-950 to-rose-950/20 border-rose-500/30'
             : 'bg-gradient-to-r from-accent/15 via-ink-950 to-teal-950/20 border-accent/30',
         )}
       >
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-start gap-4">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
+          <div className="flex items-start gap-3 sm:gap-4 min-w-0">
             <div
               className={cx(
-                'w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-lg',
+                'w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 border shadow-lg',
                 metrics.willBurnoutBeforeMonthEnd
                   ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
                   : 'bg-accent/20 text-accent border-accent/30',
               )}
             >
               {metrics.willBurnoutBeforeMonthEnd ? (
-                <AlertTriangle className="w-6 h-6" />
+                <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />
               ) : (
-                <Rocket className="w-6 h-6" />
+                <Rocket className="w-5 h-5 sm:w-6 sm:h-6" />
               )}
             </div>
 
@@ -359,71 +357,71 @@ export function BurnoutForecast() {
 
       {/* 4 Quick Runway Telemetry Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="p-4 sm:p-5">
-          <div className="text-2xs sm:text-xs font-mono text-slate-400 flex items-center justify-between">
-            <span>DAILY BURN VELOCITY</span>
-            <Flame size={14} className="text-rose-400" />
+        <Card className="p-3.5 sm:p-5">
+          <div className="text-[10px] sm:text-xs font-mono text-slate-400 flex items-center justify-between gap-1">
+            <span className="truncate">DAILY BURN</span>
+            <Flame size={13} className="text-rose-400 shrink-0" />
           </div>
-          <div className="mt-2 font-display text-xl sm:text-2xl font-bold text-white tnum">
+          <div className="mt-1.5 font-display text-lg sm:text-2xl font-bold text-white tnum">
             {formatMoney(metrics.currentDailyVelocity, cur)}
-            <span className="text-xs font-normal text-slate-400">/day</span>
+            <span className="text-[11px] sm:text-xs font-normal text-slate-400">/d</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Pace over past {currentDayNumber} days
+          <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400 truncate">
+            Past {currentDayNumber} days
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-5">
-          <div className="text-2xs sm:text-xs font-mono text-slate-400 flex items-center justify-between">
-            <span>SAFE SPEND CEILING</span>
-            <ShieldCheck size={14} className="text-accent" />
+        <Card className="p-3.5 sm:p-5">
+          <div className="text-[10px] sm:text-xs font-mono text-slate-400 flex items-center justify-between gap-1">
+            <span className="truncate">SAFE LIMIT</span>
+            <ShieldCheck size={13} className="text-accent shrink-0" />
           </div>
-          <div className="mt-2 font-display text-xl sm:text-2xl font-bold text-accent tnum">
+          <div className="mt-1.5 font-display text-lg sm:text-2xl font-bold text-accent tnum">
             {formatMoney(metrics.safeDaily, cur)}
-            <span className="text-xs font-normal text-slate-400">/day</span>
+            <span className="text-[11px] sm:text-xs font-normal text-slate-400">/d</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Limit to avoid mid-month wall
-          </div>
-        </Card>
-
-        <Card className="p-4 sm:p-5">
-          <div className="text-2xs sm:text-xs font-mono text-slate-400 flex items-center justify-between">
-            <span>PROJECTED CLIFF DATE</span>
-            <Calendar size={14} className="text-amber-400" />
-          </div>
-          <div className="mt-2 font-display text-xl sm:text-2xl font-bold text-white tnum">
-            {metrics.willBurnoutBeforeMonthEnd ? `Day ${metrics.burnoutDay}` : `Day ${totalDays} +`}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {metrics.willBurnoutBeforeMonthEnd ? 'Projected ₹0 balance' : 'Smooth month-end arrival'}
+          <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400 truncate">
+            To last month-end
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-5">
-          <div className="text-2xs sm:text-xs font-mono text-slate-400 flex items-center justify-between">
-            <span>PROJECTED MONTH-END</span>
-            <Compass size={14} className="text-sky-400" />
+        <Card className="p-3.5 sm:p-5">
+          <div className="text-[10px] sm:text-xs font-mono text-slate-400 flex items-center justify-between gap-1">
+            <span className="truncate">CLIFF DATE</span>
+            <Calendar size={13} className="text-amber-400 shrink-0" />
+          </div>
+          <div className="mt-1.5 font-display text-lg sm:text-2xl font-bold text-white tnum">
+            {metrics.willBurnoutBeforeMonthEnd ? `Day ${metrics.burnoutDay}` : `Day ${totalDays}+`}
+          </div>
+          <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400 truncate">
+            {metrics.willBurnoutBeforeMonthEnd ? 'Projected ₹0' : 'On track'}
+          </div>
+        </Card>
+
+        <Card className="p-3.5 sm:p-5">
+          <div className="text-[10px] sm:text-xs font-mono text-slate-400 flex items-center justify-between gap-1">
+            <span className="truncate">MONTH-END</span>
+            <Compass size={13} className="text-sky-400 shrink-0" />
           </div>
           <div
             className={cx(
-              'mt-2 font-display text-xl sm:text-2xl font-bold tnum',
+              'mt-1.5 font-display text-lg sm:text-2xl font-bold tnum',
               metrics.projectedMonthEndBalance < 0 ? 'text-rose-400' : 'text-emerald-400',
             )}
           >
             {formatMoney(metrics.projectedMonthEndBalance, cur)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {metrics.projectedMonthEndBalance < 0 ? 'Deficit at current pace' : 'Surplus remaining'}
+          <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400 truncate">
+            {metrics.projectedMonthEndBalance < 0 ? 'Deficit' : 'Surplus'}
           </div>
         </Card>
       </div>
 
       {/* Interactive Flight Path Canvas Chart */}
-      <Card className="p-5 sm:p-6 space-y-4">
+      <Card className="p-4 sm:p-6 space-y-3.5 sm:space-y-4">
         <SectionTitle
           action={
-            <div className="flex items-center gap-3 text-2xs sm:text-xs font-mono text-slate-400">
+            <div className="flex items-center gap-3 text-[11px] sm:text-xs font-mono text-slate-400">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-1 rounded-full bg-accent" /> Actual
               </span>
@@ -437,8 +435,8 @@ export function BurnoutForecast() {
           }
         >
           <div className="flex items-center gap-2">
-            <Rocket size={16} className="text-accent" />
-            <span>Flight Path Trajectory Simulation</span>
+            <Rocket size={15} className="text-accent shrink-0" />
+            <span>Flight Path</span>
           </div>
         </SectionTitle>
 
