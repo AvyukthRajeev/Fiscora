@@ -32,7 +32,7 @@ import {
 } from '../utils/analytics'
 import { computeHabitScore, habitBand, loggingStreak, noSpendStreak } from '../utils/habits'
 import { computePersonality } from '../utils/personality'
-import { monthKey, monthLabel } from '../utils/date'
+import { daysInMonth, monthKey, monthLabel } from '../utils/date'
 import { formatMoney } from '../utils/money'
 
 // ---------------------------------------------------------------------------
@@ -56,7 +56,7 @@ export function Insights() {
   const view = useMemo(() => {
     const overall = budgets.find((b) => b.month === month && b.categoryId === null)
     const budget = overall?.amount ?? profile?.monthlyIncome ?? 0
-    const dailyBudget = budget / new Date().getDate()
+    const dailyBudget = budget / daysInMonth(month)
     return {
       habit: computeHabitScore(transactions, month, dailyBudget),
       personality: computePersonality(transactions, month),

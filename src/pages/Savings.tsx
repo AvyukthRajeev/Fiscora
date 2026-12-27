@@ -57,8 +57,8 @@ export function Savings() {
           <p className="mt-0.5 text-sm text-slate-500">Money you set aside — by hand or by not spending.</p>
         </div>
         {isCurrentMonth && (
-          <button type="button" onClick={() => setShowAdd(true)} className="btn-primary px-4 py-2.5">
-            <Plus size={16} /> <span className="hidden sm:inline">Add savings</span>
+          <button type="button" onClick={() => setShowAdd(true)} className="btn-primary px-3.5 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm shrink-0">
+            <Plus size={16} /> <span>Add savings</span>
           </button>
         )}
       </div>

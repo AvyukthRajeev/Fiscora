@@ -59,9 +59,12 @@ export function buildReport(
   const overspentCategories = budgets
     .filter((b) => b.month === month && b.categoryId)
     .map((b) => {
+      const cat = categories.find((c) => c.id === b.categoryId)
+      if (!cat) return null
       const spent = breakExpense.find((c) => c.category.id === b.categoryId)?.amount ?? 0
-      return { category: categories.find((c) => c.id === b.categoryId)!, spent, budget: b.amount }
+      return { category: cat, spent, budget: b.amount }
     })
+    .filter((x): x is { category: Category; spent: number; budget: number } => x !== null)
     .filter((x) => x.spent > x.budget)
 
   const overallBudget = budgets.find((b) => b.month === month && b.categoryId === null)
